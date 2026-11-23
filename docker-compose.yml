@@ -1,0 +1,58 @@
+services:
+  # Scores new aurral/deemix downloads against MusicBrainz and reports
+  # pass/review/fail (scripts/check-downloads.py). In hold mode it also
+  # hides non-passing ones from MPD with an .mpdignore file; aurral's
+  # files and database are never changed.
+  download-check:
+    image: download-check:local
+    build: .
+    container_name: download-check
+    network_mode: host
+    user: "1000:1000"
+    environment:
+      - TZ=America/Chicago
+      # Its own beets config (MusicBrainz matching on), state and reports.
+      - BEETSDIR=/config/check
+      # report = report only; hold = report and hide non-passing from MPD
+      - CHECK_MODE=hold
+      - CHECK_INTERVAL=30
+      - SETTLE_MINUTES=10
+      # Review page (scripts/check_web.py): http://127.0.0.1:18772/
+      # Host network, so it listens on this machine only.
+      - CHECK_WEB_PORT=18772
+      - CHECK_WEB_LISTEN=127.0.0.1
+      - AURRAL_DB=/aurral/aurral.db
+      - AURRAL_ROOT=/data/downloads/aurral
+      # Optional; set in the stack's .env. Alerts stay off while the
+      # token is empty.
+      - GOTIFY_URL=${GOTIFY_URL:-}
+      - GOTIFY_TOKEN=${GOTIFY_TOKEN:-}
+    volumes:
+      - type: bind
+        source: ./data
+        target: /config/check
+        bind:
+          create_host_path: false
+      # Writable only so hold mode can add and remove .mpdignore files;
+      # the script never writes anything else there.
+      - type: bind
+        source: /home/william/Music/aurral
+        target: /home/william/Music/aurral
+        bind:
+          create_host_path: false
+      # aurral's database, read-only, for the release each download was
+      # meant to be (the script reads a copy, never the live file).
+      - type: bind
+        source: ../aurral/data/config
+        target: /aurral
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./scripts
+        target: /scripts
+        read_only: true
+        bind:
+          create_host_path: false
+    command: ["/scripts/check-downloads.py", "watch"]
+    restart: unless-stopped
