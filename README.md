@@ -2,6 +2,8 @@
 
 Download check looks over the albums and tracks that [aurral](https://github.com/lklynet/aurral) and deemix download into your music folder. It compares each folder with MusicBrainz, the same way `beet import` scores a match, to catch wrong releases, missing tracks and mismatched artist names.
 
+Part of [MPD Music Tools](https://github.com/bonelifer/mpd-music-tools), a list of related tools for MPD, myMPD and music libraries.
+
 Each folder gets a result (Pass, Review or Fail) and a score from 0 (perfect) up. Nothing is imported, retagged or moved. In hold mode, anything that does not pass is hidden from MPD with an `.mpdignore` file until you approve it, so a bad download does not end up in your library. aurral's own files and database are never changed.
 
 ## What you get
